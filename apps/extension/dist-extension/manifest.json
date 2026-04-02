@@ -1,0 +1,47 @@
+{
+  "manifest_version": 3,
+  "name": "AllyVision",
+  "version": "0.1.0",
+  "description": "AI-powered accessibility assistant for image captions.",
+  "permissions": [
+    "storage",
+    "activeTab",
+    "scripting",
+    "tabs"
+  ],
+  "host_permissions": [
+    "<all_urls>",
+    "https://generativelanguage.googleapis.com/*"
+  ],
+  "background": {
+    "service_worker": "service-worker-loader.js",
+    "type": "module"
+  },
+  "action": {
+    "default_popup": "src/popup/index.html"
+  },
+  "content_scripts": [
+    {
+      "js": [
+        "assets/content-script.ts-loader-BFoaeDwc.js"
+      ],
+      "matches": [
+        "<all_urls>"
+      ],
+      "run_at": "document_idle"
+    }
+  ],
+  "web_accessible_resources": [
+    {
+      "matches": [
+        "<all_urls>"
+      ],
+      "resources": [
+        "assets/storage-MiUXBqEI.js",
+        "assets/index-zE2SrNLx.js",
+        "assets/content-script.ts-B4ARX3il.js"
+      ],
+      "use_dynamic_url": false
+    }
+  ]
+}

@@ -1,0 +1,12 @@
+{
+  "name": "allyvision",
+  "version": "0.1.0",
+  "private": true,
+  "packageManager": "pnpm@10.0.0",
+  "scripts": {
+    "dev": "pnpm --filter @allyvision/extension dev",
+    "build": "pnpm --filter @allyvision/shared build && pnpm --filter @allyvision/extension build",
+    "typecheck": "pnpm --filter @allyvision/shared typecheck && pnpm --filter @allyvision/extension typecheck",
+    "lint": "pnpm --filter @allyvision/extension lint"
+  }
+}

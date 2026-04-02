@@ -1,0 +1,1 @@
+function n(t,e=220){if(!t)return"";const r=t.replace(/\s+/g," ").trim();return r.length<=e?r:`${r.slice(0,e-3)}...`}function c(t){return`${t}-${Date.now()}-${Math.random().toString(36).slice(2,8)}`}export{c,n as t};
