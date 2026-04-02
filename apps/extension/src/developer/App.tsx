@@ -66,6 +66,20 @@ type PersistedWorkspaceState = {
   appliedAltState: Record<string, string>;
 };
 
+type DeveloperCategory =
+  | 'content-image'
+  | 'decorative-candidate'
+  | 'branding-or-navigation'
+  | 'text-heavy'
+  | 'review-required';
+
+type RecommendedAction =
+  | 'apply-caption'
+  | 'review-ai-caption'
+  | 'retry-generation'
+  | 'use-empty-alt'
+  | 'keep-existing-alt';
+
 function clampScore(value: number): number {
   return Math.max(0, Math.min(100, value));
 }
@@ -96,6 +110,7 @@ function formatContextLine(candidate: ImageCandidate): string {
   return (
     candidate.context.nearestHeading ||
     candidate.context.linkText ||
+    candidate.context.figureCaption ||
     candidate.context.pageTitle ||
     'No nearby context captured'
   );
@@ -223,7 +238,7 @@ function buildMarkdownReport(
       `   - Context: ${formatContextLine(row.candidate)}`,
       `   - Current alt: ${row.candidate.alt?.trim() || 'None'}`,
       `   - Suggested alt: ${row.result?.caption?.suggestedAlt || 'None'}`,
-      `   - Latest edited alt: ${review?.lastEditedAlt ?? '' || 'None'}`,
+      `   - Latest edited alt: ${(review?.lastEditedAlt ?? '') || 'None'}`,
       `   - Recommendation: ${row.recommendation}`
     );
   });
@@ -517,7 +532,12 @@ function getDecisionBadgeClassName(decision: ReviewDecision): string {
 }
 
 function canRowParticipateInBatch(row: DeveloperRow, review: ReviewState | undefined): boolean {
-  return Boolean(review?.lastEditedAlt?.trim() || row.result?.caption?.suggestedAlt?.trim());
+  const isDecorativeEmptyAlt =
+    review?.decision === 'approved' &&
+    review?.source === 'manual' &&
+    !review.lastEditedAlt.trim();
+
+  return Boolean(review?.lastEditedAlt?.trim() || row.result?.caption?.suggestedAlt?.trim() || isDecorativeEmptyAlt);
 }
 
 function getDisplayedCurrentAlt(candidate: ImageCandidate, appliedAltState: Record<string, string>): string {
@@ -571,7 +591,7 @@ function getVisibleRows(
     });
   }
 
-    const severityRank: Record<DeveloperRow['severity'], number> = {
+  const severityRank: Record<DeveloperRow['severity'], number> = {
     critical: 0,
     moderate: 1,
     review: 2,
@@ -615,20 +635,6 @@ function getIssueInfoText(row: DeveloperRow, review: ReviewState | undefined): s
 
   return row.recommendation || null;
 }
-
-type DeveloperCategory =
-  | 'content-image'
-  | 'decorative-candidate'
-  | 'branding-or-navigation'
-  | 'text-heavy'
-  | 'review-required';
-
-type RecommendedAction =
-  | 'apply-caption'
-  | 'review-ai-caption'
-  | 'retry-generation'
-  | 'use-empty-alt'
-  | 'keep-existing-alt';
 
 function getRowCategory(row: DeveloperRow): DeveloperCategory {
   const candidate = row.candidate;
@@ -870,7 +876,7 @@ export default function DeveloperWorkspaceApp() {
     const t = window.setTimeout(() => setDetailAlert(null), 3200);
     return () => window.clearTimeout(t);
   }, [detailAlert]);
-  
+
   useEffect(() => {
     function handlePointerDown(event: MouseEvent) {
       const target = event.target as Node;
@@ -917,7 +923,8 @@ export default function DeveloperWorkspaceApp() {
       pageState.summary.candidates.forEach((candidate) => {
         initialBatchState[candidate.id] = false;
       });
-            const initialReviewState = getInitialReviewState(pageState.results, pageState.summary);
+
+      const initialReviewState = getInitialReviewState(pageState.results, pageState.summary);
 
       const initialAppliedAltState: Record<string, string> = {};
       pageState.summary.candidates.forEach((candidate) => {
@@ -981,7 +988,7 @@ export default function DeveloperWorkspaceApp() {
     [pageKey, summary]
   );
 
-    useEffect(() => {
+  useEffect(() => {
     if (!pageKey || !summary) return;
 
     const timeout = window.setTimeout(() => {
@@ -1019,20 +1026,23 @@ export default function DeveloperWorkspaceApp() {
     setHistory((current) => [entry, ...current].slice(0, 40));
   }, []);
 
-  const updateReviewForCandidate = useCallback((candidateId: string, updater: (current: ReviewState) => ReviewState) => {
-    setReviewState((current) => {
-      const existing = current[candidateId] ?? {
-        decision: 'pending' as ReviewDecision,
-        source: 'none' as CaptionSourceType,
-        lastEditedAlt: ''
-      };
+  const updateReviewForCandidate = useCallback(
+    (candidateId: string, updater: (current: ReviewState) => ReviewState) => {
+      setReviewState((current) => {
+        const existing = current[candidateId] ?? {
+          decision: 'pending' as ReviewDecision,
+          source: 'none' as CaptionSourceType,
+          lastEditedAlt: ''
+        };
 
-      return {
-        ...current,
-        [candidateId]: updater(existing)
-      };
-    });
-  }, []);
+        return {
+          ...current,
+          [candidateId]: updater(existing)
+        };
+      });
+    },
+    []
+  );
 
   const handleGenerate = useCallback(async () => {
     if (!summary || !settings) return;
@@ -1104,7 +1114,8 @@ export default function DeveloperWorkspaceApp() {
         candidates: [selectedRow.candidate],
         issues: selectedRow.issue ? [selectedRow.issue] : [],
         missingAltCount: selectedRow.issue?.type === 'missing-alt' ? 1 : 0,
-        weakAltCount: selectedRow.issue?.type === 'weak-alt' ? 1 : 0
+        weakAltCount: selectedRow.issue?.type === 'weak-alt' ? 1 : 0,
+        focusedCandidateId: selectedRow.candidate.id
       };
 
       const response = await sendRuntimeMessage<GenerateCaptionsResponse>({
@@ -1176,7 +1187,8 @@ export default function DeveloperWorkspaceApp() {
         candidates: failedRows.map((row) => row.candidate),
         issues: failedRows.flatMap((row) => (row.issue ? [row.issue] : [])),
         missingAltCount: failedRows.filter((row) => row.issue?.type === 'missing-alt').length,
-        weakAltCount: failedRows.filter((row) => row.issue?.type === 'weak-alt').length
+        weakAltCount: failedRows.filter((row) => row.issue?.type === 'weak-alt').length,
+        focusedCandidateId: null
       };
 
       const response = await sendRuntimeMessage<GenerateCaptionsResponse>({
@@ -1234,18 +1246,21 @@ export default function DeveloperWorkspaceApp() {
     }
   }, [persistState, pushHistory, results, rows, settings, showIssueAlert, summary]);
 
-  const handleManualCaptionChange = useCallback((value: string) => {
-    setManualCaption(value);
+  const handleManualCaptionChange = useCallback(
+    (value: string) => {
+      setManualCaption(value);
 
-    if (!selectedRow) return;
+      if (!selectedRow) return;
 
-    updateReviewForCandidate(selectedRow.candidate.id, (current) => ({
-      ...current,
-      source: value.trim() ? 'manual' : current.source,
-      lastEditedAlt: value,
-      decision: current.decision
-    }));
-  }, [selectedRow, updateReviewForCandidate]);
+      updateReviewForCandidate(selectedRow.candidate.id, (current) => ({
+        ...current,
+        source: value.trim() ? 'manual' : current.source,
+        lastEditedAlt: value,
+        decision: current.decision
+      }));
+    },
+    [selectedRow, updateReviewForCandidate]
+  );
 
   const handleApproveSelected = useCallback(() => {
     if (!selectedRow) return;
@@ -1294,7 +1309,6 @@ export default function DeveloperWorkspaceApp() {
 
     showDetailAlert('warning', 'Caption rejected for this image.');
   }, [pushHistory, selectedRow, showDetailAlert, updateReviewForCandidate]);
-
 
   const handleMarkSelectedDecorative = useCallback(() => {
     if (!selectedRow) return;
@@ -1554,30 +1568,30 @@ export default function DeveloperWorkspaceApp() {
 
     const rowsToApply = rows.filter((row) => selectedForBatch[row.candidate.id]);
     const captionsToApply: CaptionResult[] = rowsToApply
-    .filter((row) => reviewState[row.candidate.id]?.decision !== 'rejected')
-    .map((row) => {
-      const review = reviewState[row.candidate.id];
-      const editedAltRaw = review?.lastEditedAlt ?? '';
-      const editedAlt = editedAltRaw.trim();
-      const isDecorativeEmptyAlt =
-        review?.decision === 'approved' &&
-        review?.source === 'manual' &&
-        !editedAlt;
+      .filter((row) => reviewState[row.candidate.id]?.decision !== 'rejected')
+      .map((row) => {
+        const review = reviewState[row.candidate.id];
+        const editedAltRaw = review?.lastEditedAlt ?? '';
+        const editedAlt = editedAltRaw.trim();
+        const isDecorativeEmptyAlt =
+          review?.decision === 'approved' &&
+          review?.source === 'manual' &&
+          !editedAlt;
 
-      if (review?.source === 'manual') {
-        return {
-          candidateId: row.candidate.id,
-          suggestedAlt: isDecorativeEmptyAlt ? '' : editedAlt,
-          confidence: 'high',
-          reason: isDecorativeEmptyAlt
-            ? 'Decorative image marked in developer workspace.'
-            : 'Manual caption approved in developer workspace.'
-        } as CaptionResult;
-      }
+        if (review?.source === 'manual') {
+          return {
+            candidateId: row.candidate.id,
+            suggestedAlt: isDecorativeEmptyAlt ? '' : editedAlt,
+            confidence: 'high',
+            reason: isDecorativeEmptyAlt
+              ? 'Decorative image marked in developer workspace.'
+              : 'Manual caption approved in developer workspace.'
+          } as CaptionResult;
+        }
 
-      return row.result?.caption ?? null;
-    })
-    .filter((caption): caption is CaptionResult => caption !== null);
+        return row.result?.caption ?? null;
+      })
+      .filter((caption): caption is CaptionResult => caption !== null);
 
     if (captionsToApply.length === 0) {
       showIssueAlert('warning', 'Select at least one approved caption, manual edit, or decorative empty-alt item to batch apply.');
@@ -1653,7 +1667,7 @@ export default function DeveloperWorkspaceApp() {
     }
   }, [appliedAltState, persistState, pushHistory, results, reviewState, rows, selectedForBatch, showIssueAlert, tabId, updateReviewForCandidate]);
 
-    const handleSelectReadyItems = useCallback(() => {
+  const handleSelectReadyItems = useCallback(() => {
     const readyIds = rows
       .filter((row) => canRowParticipateInBatch(row, reviewState[row.candidate.id]))
       .map((row) => row.candidate.id);
@@ -1687,7 +1701,7 @@ export default function DeveloperWorkspaceApp() {
     showIssueAlert('info', 'Batch selection cleared.');
   }, [showIssueAlert]);
 
-    const handleCopyReport = useCallback(
+  const handleCopyReport = useCallback(
     async (format: 'markdown' | 'json' | 'github') => {
       if (!summary) return;
 
@@ -1807,7 +1821,7 @@ export default function DeveloperWorkspaceApp() {
             </p>
           </div>
 
-                    <div className="developer-header-utility">
+          <div className="developer-header-utility">
             <button className="secondary-button" onClick={() => void handleGenerate()} disabled={loading}>
               {loading ? 'Working...' : 'Generate suggestions'}
             </button>
@@ -2044,6 +2058,7 @@ export default function DeveloperWorkspaceApp() {
                 const review = reviewState[row.candidate.id];
                 const isBatchSelectable = canRowParticipateInBatch(row, review);
                 const infoNoteText = getIssueInfoText(row, review);
+                const rowCategory = getRowCategory(row);
 
                 return (
                   <button
@@ -2089,15 +2104,12 @@ export default function DeveloperWorkspaceApp() {
                         {formatContextLine(row.candidate)}
                       </p>
 
-                      <span className={getSeverityBadgeClassName(selectedRow.severity)}>
-                        {selectedRow.statusLabel}
-                      </span>
-                      {selectedCategory ? (
-                        <span className={getRowCategoryClassName(selectedCategory)}>
-                          {getRowCategoryLabel(selectedCategory)}
+                      <div className="developer-sidebar-badges">
+                        <span className={getSeverityBadgeClassName(row.severity)}>{row.statusLabel}</span>
+                        <span className={getRowCategoryClassName(rowCategory)}>
+                          {getRowCategoryLabel(rowCategory)}
                         </span>
-                      ) : null}
-                      {getConfidenceLabel(selectedRow.result?.caption?.confidence) ? (
+                        {getConfidenceLabel(row.result?.caption?.confidence) ? (
                           <span className={getConfidenceBadgeClassName(row.result?.caption?.confidence)}>
                             {getConfidenceLabel(row.result?.caption?.confidence)}
                           </span>
@@ -2133,7 +2145,7 @@ export default function DeveloperWorkspaceApp() {
               <div className="developer-detail-hero">
                 <img className="developer-detail-image" src={selectedRow.candidate.src} alt="" />
                 <div className="developer-detail-copy">
-                <div className="developer-detail-toprow">
+                  <div className="developer-detail-toprow">
                     <div className="developer-detail-badge-row detail-top-right-badges">
                       <span className={getSourceBadgeClassName(selectedReview?.source ?? 'none')}>
                         {getSourceBadgeLabel(selectedReview?.source ?? 'none')}
@@ -2162,7 +2174,7 @@ export default function DeveloperWorkspaceApp() {
                     <h2>{formatContextLine(selectedRow.candidate)}</h2>
                   </div>
 
-                    {selectedIssueInfoText ? (
+                  {selectedIssueInfoText ? (
                     <div className="developer-info-note developer-info-note-detail">
                       <span className="developer-info-note-icon" aria-hidden="true">i</span>
                       <p className="developer-info-note-text">{selectedIssueInfoText}</p>
@@ -2188,14 +2200,15 @@ export default function DeveloperWorkspaceApp() {
                   <p className="developer-content-label">Run status</p>
                   <p className="developer-detail-value">{selectedRow.result?.message || selectedRow.statusLabel}</p>
                 </div>
-                 <div className="developer-detail-card">
+                <div className="developer-detail-card">
                   <p className="developer-content-label">Confidence</p>
                   <p className="developer-detail-value">
                     {getConfidenceLabel(selectedRow.result?.caption?.confidence) || 'Not available'}
                   </p>
                 </div>
               </div>
-             {selectedAdvisory ? (
+
+              {selectedAdvisory ? (
                 <div className="developer-advisory-card">
                   <p className="developer-advisory-kicker">Selected item guidance</p>
                   <h3 className="developer-advisory-title">{selectedAdvisory.title}</h3>
@@ -2208,7 +2221,7 @@ export default function DeveloperWorkspaceApp() {
                   <div>
                     <h2>Review actions</h2>
                     <p className="muted developer-editor-helper">
-                      Approve, reject, or regenerate before applying a caption to the page.
+                      Approve, reject, mark decorative, or regenerate before applying a caption to the page.
                     </p>
                   </div>
                   <button className="secondary-button" onClick={() => void handleRegenerateSelected()} disabled={loading}>
@@ -2223,7 +2236,9 @@ export default function DeveloperWorkspaceApp() {
                   </div>
                   <div className="developer-detail-card">
                     <p className="developer-content-label">After</p>
-                    <p className="developer-detail-value">{manualCaption.trim() || 'No edited caption yet.'}</p>
+                    <p className="developer-detail-value">
+                      {manualCaption.trim() || (selectedReview?.source === 'manual' && selectedReview.decision === 'approved' ? 'Empty alt selected.' : 'No edited caption yet.')}
+                    </p>
                   </div>
                 </div>
 
@@ -2233,6 +2248,9 @@ export default function DeveloperWorkspaceApp() {
                   </button>
                   <button className="secondary-button" onClick={() => void handleRejectSelected()}>
                     Reject
+                  </button>
+                  <button className="secondary-button" onClick={() => void handleMarkSelectedDecorative()}>
+                    Mark decorative
                   </button>
                   <button className="secondary-button" onClick={() => void handleUndoLastApply()} disabled={!canUndoSelected || loading}>
                     Undo last apply
@@ -2326,17 +2344,22 @@ export default function DeveloperWorkspaceApp() {
                     {history
                       .filter((entry) => entry.candidateId === selectedRow.candidate.id)
                       .slice(0, 8)
-                      .map((entry) => (
-                        <div key={entry.id} className="developer-history-item">
-                          <div>
-                            <p className="developer-history-label">{entry.label}</p>
-                            <p className="developer-history-detail">{entry.detail}</p>
+                      .map((entry) => {
+                        return (
+                          <div key={entry.id} className="developer-history-item">
+                            <div>
+                              <p className="developer-history-label">{entry.label}</p>
+                              <p className="developer-history-detail">{entry.detail}</p>
+                            </div>
+                            <time className="developer-history-time">
+                              {new Date(entry.timestamp).toLocaleTimeString([], {
+                                hour: 'numeric',
+                                minute: '2-digit'
+                              })}
+                            </time>
                           </div>
-                          <time className="developer-history-time">
-                            {new Date(entry.timestamp).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}
-                          </time>
-                        </div>
-                      ))}
+                        );
+                      })}
                   </div>
                 )}
               </div>
