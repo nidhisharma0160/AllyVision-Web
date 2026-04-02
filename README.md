@@ -485,16 +485,3 @@ This keeps the project self-contained and easy to run locally as a Chrome extens
 - AI provider quotas and rate limits can interrupt generation
 - API keys are stored locally for project simplicity rather than behind a backend proxy
 
----
-
-## Project status
-
-AllyVision is a complete, extension-first AI accessibility project with:
-- a functional assistive user mode
-- a dedicated developer review workspace
-- contextual AI-based image description generation
-- live application of alt text on webpages
-- structured export and remediation workflows
-- modular architecture for continued growth
-
-This repository reflects the implemented product as it stands today.
