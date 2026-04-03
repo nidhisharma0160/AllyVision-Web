@@ -200,48 +200,41 @@ Generated or manually edited captions can be applied directly to the live webpag
 Add project screenshots here before publishing.
 
 ### Extension popup
-`docs/screenshots/popup-overview.png`
 
 ![AllyVision popup overview](docs/screenshots/popup-overview.png)
 
-### User mode results
-`docs/screenshots/user-mode-results.png`
+### User Mode Results
 
-![User mode results](docs/screenshots/user-mode-results.png)
+<details>
+  <summary><b>Click to view</b></summary>
+  <br>
+  
+  <img src="docs/screenshots/user-mode-results-1.png" width="48%" />
+  <img src="docs/screenshots/user-mode-results-2.png" width="48%" />
+  <br>
+  <img src="docs/screenshots/user-mode-results-3.png" width="48%" />
+  <img src="docs/screenshots/user-mode-results-4.png" width="48%" />
 
-### Describe current image flow
-`docs/screenshots/current-image-flow.png`
+</details>
 
-![Describe current image](docs/screenshots/current-image-flow.png)
+### Settings Panel
+<details>
+<summary><b>Click to view</b></summary>
+  <br>
+  
+  <img src="docs/screenshots/settings-panel.png" width="48%" />
+
+</details>
 
 ### Developer workspace
-`docs/screenshots/developer-workspace.png`
 
-![Developer workspace](docs/screenshots/developer-workspace.png)
+<details>
+  <summary><b>Click to view</b></summary>
+  <br>
+  
+  <img src="docs/developer-workspace.png" width="48%" />
 
-### Developer review actions
-`docs/screenshots/developer-review-actions.png`
-
-![Developer review actions](docs/screenshots/developer-review-actions.png)
-
-### Export and recommendations
-`docs/screenshots/developer-exports.png`
-
-![Developer exports](docs/screenshots/developer-exports.png)
-
-> Recommended folder structure for screenshots:
->
-> ```text
-> docs/
-> └── screenshots/
->     ├── popup-overview.png
->     ├── user-mode-results.png
->     ├── current-image-flow.png
->     ├── developer-workspace.png
->     ├── developer-review-actions.png
->     └── developer-exports.png
-> ```
-
+</details>
 ---
 
 ## Tech stack
