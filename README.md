@@ -232,7 +232,7 @@ Add project screenshots here before publishing.
   <summary><b>Click to view</b></summary>
   <br>
   
-  <img src="docs/developer-workspace.png" width="48%" />
+  <img src="docs/screenshots/developer-workspace.png" width="48%" />
 
 </details>
 ---
