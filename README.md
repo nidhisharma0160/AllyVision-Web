@@ -1,5 +1,21 @@
 # AllyVision
 
+<p align="center">
+  <a href="https://react.dev/"><img src="https://img.shields.io/badge/React-20232A?style=for-the-badge&logo=react&logoColor=61DAFB" alt="React"></a>
+  <a href="https://www.typescriptlang.org/"><img src="https://img.shields.io/badge/TypeScript-007ACC?style=for-the-badge&logo=typescript&logoColor=white" alt="TypeScript"></a>
+  <a href="https://vitejs.dev/"><img src="https://img.shields.io/badge/Vite-B73BFE?style=for-the-badge&logo=vite&logoColor=FFD62E" alt="Vite"></a>
+  <img src="https://img.shields.io/badge/Status-Active_Development-success?style=for-the-badge" alt="Status">
+</p>
+
+<p align="center">
+  <img src="docs/assets/allyvision-logo.png" alt="AllyVision Logo" width="100%">
+</p>
+
+<p align="center">
+  <b>An AI-powered accessibility assistant for the web, built as a Chrome extension.</b>
+</p>
+<p align="center"></p>
+
 **AllyVision** is an AI-powered accessibility assistant for the web, built as a Chrome extension with a dedicated developer workspace. It improves image accessibility by analyzing both the **image itself** and the **surrounding page context** to generate better alt text and image descriptions.
 
 The product is designed for two real use cases:
@@ -8,6 +24,18 @@ The product is designed for two real use cases:
 - **Developer mode** for frontend developers, accessibility testers, QA engineers, and content teams who need to audit, review, and remediate image accessibility issues efficiently.
 
 AllyVision combines **AI-assisted caption generation**, **page-level accessibility scanning**, **human review workflows**, and **live in-page application of alt text** in one extension-first product.
+
+## 🚀 Quick Start
+
+```bash
+# Clone the repository
+git clone [https://github.com/nivedita0701/AllyVision-Web](https://github.com/nivedita0701/AllyVision-Web)
+
+# Install dependencies and build
+cd allyvision
+pnpm install
+pnpm build
+```
 
 ---
 
@@ -49,35 +77,23 @@ It scans web pages, identifies images with missing or weak descriptions, extract
 
 ---
 
-## Key capabilities
+## ✨ Key capabilities
 
-### Accessibility scanning
-- Detects images with **missing alt text**
-- Detects images with **weak or low-value alt text**
-- Supports multiple scan scopes to reduce page noise
-- Preserves scan state for the current page
+🔍 **Accessibility scanning**
+- Detects missing or low-value alt text.
+- Supports multiple scan scopes to reduce page noise.
 
-### Context-aware caption generation
-- Uses **image content + webpage context** together
-- Supports multiple AI providers
-- Supports multiple caption styles
-- Returns generated captions with confidence and reasoning metadata
+🧠 **Context-aware AI generation**
+- Combines image content with surrounding webpage context.
+- Supports OpenAI and Gemini providers.
 
-### Assistive user workflow
-- Scan the page for problem images
-- Describe the **current image** the user is focused on or hovering over
-- Jump directly to the relevant result card
-- Copy or apply generated descriptions
-- Retry failed generations without rerunning the full page
+♿️ **Assistive user workflow**
+- Keyboard-friendly and screen-reader compatible.
+- Describe focused images instantly.
 
-### Developer remediation workflow
-- Dedicated **developer workspace**
-- Accessibility score and issue summary
-- Review, approve, reject, and edit captions
-- Batch selection and batch apply flows
-- Decorative-image handling with empty-alt support
-- Markdown, JSON, and GitHub issue export
-- Activity history and undo support for applied captions
+🛠️ **Developer remediation workspace**
+- Batch approve, reject, or edit AI suggestions.
+- Export audits to Markdown, JSON, or GitHub issues.
 
 ---
 
